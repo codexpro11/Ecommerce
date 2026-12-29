@@ -1,15 +1,36 @@
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
+/** Product images are on another origin when the API is. */
+export const API_IS_REMOTE = /^https?:/.test(API_BASE);
+
+/** The catalogue without image bytes. Older servers only have the full list. */
 export async function getProducts() {
-  const res = await fetch(`${API_BASE}/products`);
+  let res = await fetch(`${API_BASE}/storefront/products`);
+  if (!res.ok) res = await fetch(`${API_BASE}/products`);
   if (!res.ok) throw new Error('Failed to fetch products');
+  return (await res.json()).map(withoutImageData);
+}
+
+function withoutImageData(product) {
+  const summary = { ...product };
+  delete summary.imageData;
+  return summary;
+}
+
+/** { allTime, recent }, each a list of { productId, unitsSold } with the most sold first. */
+export async function getBestSellers() {
+  const res = await fetch(`${API_BASE}/storefront/best-sellers`);
+  if (!res.ok) throw new Error('Failed to fetch best sellers');
   return res.json();
 }
 
 export async function getProductById(id) {
   const res = await fetch(`${API_BASE}/product/${id}`);
   if (!res.ok) throw new Error('Product not found');
-  return res.json();
+  const product = await res.json();
+  // The server answers an unknown id with an empty product whose id is -1
+  if (product.id < 0) throw new Error('Product not found');
+  return withoutImageData(product);
 }
 
 export function getProductImageUrl(id) {
@@ -19,7 +40,7 @@ export function getProductImageUrl(id) {
 export async function searchProducts(keyword) {
   const res = await fetch(`${API_BASE}/product/search?keyword=${encodeURIComponent(keyword)}`);
   if (!res.ok) throw new Error('Search failed');
-  return res.json();
+  return (await res.json()).map(withoutImageData);
 }
 
 export async function addProduct(product, imageFile) {
@@ -65,23 +86,65 @@ export async function toggleWishlist(item) {
     body: JSON.stringify(item),
   });
   if (!res.ok) throw new Error('Wishlist update failed');
+  return res.text(); // 'added' or 'removed'
+}
+
+// ——— Payments (use payForOrder in payments.js, which drives these) ———
+async function paymentRequest(path, options) {
+  const res = await fetch(`${API_BASE}/payments${path}`, options);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || 'Payment request failed. Please try again.');
+  }
   return res.json();
 }
 
-export async function placeOrder(orderRequest) {
-  const res = await fetch(`${API_BASE}/orders/placed`, {
+function postPayment(path, body) {
+  return paymentRequest(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(orderRequest),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error('Order failed');
-  return res.json();
+}
+
+export function startPayment(orderRequest) {
+  return postPayment('/checkout', orderRequest);
+}
+
+export function verifyPayment(result) {
+  return postPayment('/verify', result);
+}
+
+export function getPaymentStatus(orderId) {
+  return paymentRequest(`/${encodeURIComponent(orderId)}`);
 }
 
 export async function getAllOrders() {
   const res = await fetch(`${API_BASE}/orders`);
   if (!res.ok) throw new Error('Failed to fetch orders');
   return res.json();
+}
+
+/** One order, or null if the number and email do not match an order. */
+export async function lookUpOrder(orderId, email) {
+  const res = await fetch(`${API_BASE}/storefront/orders/lookup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId, email }),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('We could not look up that order. Please try again.');
+  return res.json();
+}
+
+export async function subscribeToNewsletter(email) {
+  const res = await fetch(`${API_BASE}/storefront/newsletter`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (res.status === 400) throw new Error('Check the email address and try again.');
+  if (!res.ok) throw new Error('We could not sign you up. Please try again.');
 }
 
 // ——— Chatbot ———

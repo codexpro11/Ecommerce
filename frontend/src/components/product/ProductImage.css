@@ -1,0 +1,68 @@
+.product-image {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: var(--paper);
+  isolation: isolate;
+}
+
+.product-image > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  transition: opacity 0.5s, scale 0.9s var(--ease);
+}
+
+/* Position and size come from where the product sits in its photo (see lib/cutout.js) */
+.product-image > img.is-cutout {
+  --width: min(76cqw / var(--box-width), 74cqh / var(--box-height) * var(--ratio));
+  inset: auto;
+  top: calc(52cqh - var(--center-y) * var(--width) / var(--ratio));
+  left: calc(50cqw - var(--center-x) * var(--width));
+  width: var(--width);
+  max-width: none;
+  height: auto;
+  mix-blend-mode: multiply;
+  mask:
+    linear-gradient(to right, transparent, #000 calc(var(--fade-x) * 100%) calc(100% - var(--fade-x) * 100%), transparent),
+    linear-gradient(transparent, #000 calc(var(--fade-y) * 100%) calc(100% - var(--fade-y) * 100%), transparent);
+  mask-composite: intersect;
+  transform-origin: calc(var(--center-x) * 100%) calc(var(--center-y) * 100%);
+}
+
+.product-image--loading > img {
+  opacity: 0;
+}
+
+.product-image--loading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.product-image-missing {
+  position: absolute;
+  inset: auto 8cqw min(4rem, 20cqh);
+  font-size: clamp(0.625rem, 11cqw, 3.5rem);
+  font-weight: 600;
+  font-stretch: 112%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  opacity: 0.22;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}

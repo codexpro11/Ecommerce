@@ -1,112 +1,75 @@
-.checkout-page {
-  max-width: 520px;
-  animation: fadeInUp 0.4s ease-out;
+.checkout-form,
+.checkout-form section {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
 }
 
-.checkout-page .page-title {
-  margin-bottom: 1.75rem;
-}
-
-.checkout-page .empty-cart {
-  color: var(--text-muted);
-  margin: 2.5rem 0 1.5rem;
-}
-
-/* ─── Form ─── */
 .checkout-form {
-  padding: 2rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: 3rem;
 }
 
-.form-group {
-  margin-bottom: 1.5rem;
+.checkout-form h2 {
+  font-size: var(--title-sm);
 }
 
-.form-group label {
+.checkout-form p {
+  max-width: 36rem;
+}
+
+.checkout-form a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.checkout-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--tap);
+}
+
+.checkout-remember input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--green);
+}
+
+.checkout-notice {
+  padding: 0.875rem 1rem;
+  background: var(--paper-marigold);
+}
+
+.checkout-pay {
+  min-height: 3.75rem;
+  font-size: var(--text-md);
+}
+
+.checkout-summary ul {
+  display: grid;
+  gap: 1rem;
+}
+
+.checkout-summary li {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  line-height: 1.35;
+}
+
+.checkout-summary .muted {
   display: block;
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-  font-size: 0.92rem;
-  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 
-.form-group input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  font-size: 0.95rem;
-  background: var(--bg-secondary);
-  color: var(--text);
-  transition: all var(--transition);
+.checkout-summary .text-link {
+  justify-self: start;
 }
 
-.form-group input::placeholder {
-  color: var(--text-muted);
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-light);
-  background: var(--surface-hover);
-}
-
-/* ─── Order Summary ─── */
-.order-summary {
-  margin: 1.75rem 0;
-  padding: 1.25rem;
-  background: var(--bg-secondary);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-}
-
-.order-summary h3 {
-  font-size: 1.05rem;
-  margin-bottom: 0.85rem;
-  color: var(--text);
-}
-
-.order-summary ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.92rem;
-  color: var(--text-secondary);
-}
-
-.order-summary li {
-  margin-bottom: 0.4rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.order-summary li:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-.order-total {
-  font-weight: 700;
-  font-size: 1.15rem;
-  color: var(--accent-hover);
-  margin: 1rem 0 0;
-  font-family: var(--font-head);
-}
-
-.form-error {
-  color: var(--danger);
-  font-size: 0.88rem;
-  margin-bottom: 1rem;
-  padding: 0.6rem 0.85rem;
-  background: var(--danger-light);
-  border-radius: var(--radius-xs);
-}
-
-.btn-block {
-  width: 100%;
-  margin-top: 0.5rem;
+/* On phones the summary comes first, so the total is clear before the form */
+@media (max-width: 899px) {
+  .checkout-summary {
+    order: -1;
+  }
 }

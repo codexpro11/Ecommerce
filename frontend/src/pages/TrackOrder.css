@@ -1,0 +1,20 @@
+.track-page {
+  display: grid;
+  gap: 2.5rem clamp(3rem, 8vw, 8rem);
+}
+
+.track-page p {
+  max-width: 28rem;
+}
+
+.track-page .page-title + p {
+  margin-top: 1.25rem;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+}
+
+@media (min-width: 900px) {
+  .track-page {
+    grid-template-columns: 1fr 1fr;
+  }
+}

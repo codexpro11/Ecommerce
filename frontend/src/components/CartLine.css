@@ -1,0 +1,52 @@
+.cart-line {
+  display: grid;
+  grid-template-columns: var(--cart-photo, 6rem) 1fr;
+  gap: 1rem 1.25rem;
+  padding-block: 1.25rem;
+}
+
+.cart-line + .cart-line {
+  border-top: 1px solid var(--line);
+}
+
+.cart-line-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cart-line-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.cart-line-price {
+}
+
+.cart-line-problem {
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
+.cart-line-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.cart-line-remove {
+  min-height: var(--tap);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  color: var(--ink-soft);
+}
+
+.cart-line-remove:hover {
+  color: var(--danger);
+}

@@ -1,0 +1,22 @@
+.order-status {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  font-size: var(--text-sm);
+  font-weight: 560;
+}
+
+.order-status::first-letter {
+  text-transform: uppercase;
+}
+
+.order-status.is-ok {
+  background: var(--paper-sage);
+}
+
+.order-status.is-wait {
+  background: var(--paper-marigold);
+}
+
+.order-status.is-stop {
+  background: var(--paper-blush);
+}

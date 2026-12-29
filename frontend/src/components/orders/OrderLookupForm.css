@@ -1,0 +1,9 @@
+.order-lookup {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 30rem;
+}
+
+.order-lookup .btn {
+  justify-self: start;
+}

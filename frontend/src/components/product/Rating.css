@@ -1,0 +1,12 @@
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-sm);
+}
+
+.rating-stars {
+  background: linear-gradient(90deg, var(--marigold) var(--filled), var(--line) var(--filled));
+  background-clip: text;
+  color: transparent;
+}

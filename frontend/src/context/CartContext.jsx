@@ -1,6 +1,8 @@
-import { createContext, useContext, useReducer } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { readStored, writeStored } from '../lib/storage';
+import { CartContext } from './contexts';
 
-const CartContext = createContext(null);
+const KEY = 'cart';
 
 function cartReducer(state, action) {
   switch (action.type) {
@@ -31,16 +33,25 @@ function cartReducer(state, action) {
 }
 
 export function CartProvider({ children }) {
-  const [cart, dispatch] = useReducer(cartReducer, []);
-  return (
-    <CartContext.Provider value={{ cart, dispatch }}>
-      {children}
-    </CartContext.Provider>
-  );
-}
+  const [cart, dispatch] = useReducer(cartReducer, null, () => {
+    const saved = readStored(KEY, []);
+    return Array.isArray(saved) ? saved : [];
+  });
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastAdded, setLastAdded] = useState(null);
 
-export function useCart() {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error('useCart must be used within CartProvider');
-  return ctx;
+  useEffect(() => writeStored(KEY, cart), [cart]);
+
+  const open = useCallback(() => setIsOpen(true), []);
+  const close = useCallback(() => setIsOpen(false), []);
+  const addItem = useCallback((item) => {
+    dispatch({ type: 'ADD', item });
+    setLastAdded({ name: item.productName, at: Date.now() });
+  }, []);
+
+  const value = useMemo(
+    () => ({ cart, dispatch, addItem, isOpen, open, close, lastAdded }),
+    [cart, addItem, isOpen, open, close, lastAdded]
+  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

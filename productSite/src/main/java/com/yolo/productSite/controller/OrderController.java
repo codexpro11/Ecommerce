@@ -1,5 +1,4 @@
 package com.yolo.productSite.controller;
-import com.yolo.productSite.model.dto.OrderRequest;
 import com.yolo.productSite.model.dto.OrderResponse;
 import com.yolo.productSite.service.OrderService;
 import org.springframework.http.HttpStatus;
@@ -16,12 +15,6 @@ public class OrderController
     public OrderController(OrderService orderservice)
     {
         this.orderservice = orderservice;
-    }
-    @PostMapping("/orders/placed")
-    public ResponseEntity<OrderResponse> placeOrder(@RequestBody OrderRequest request)
-    {
-        OrderResponse orderresponse = orderservice.placeOrder(request);
-        return new ResponseEntity<>(orderresponse, HttpStatus.CREATED);
     }
     @GetMapping("/orders")
     public ResponseEntity<List<OrderResponse>> getAllOrders()

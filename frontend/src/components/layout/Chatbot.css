@@ -1,0 +1,82 @@
+.chatbot-launcher {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding-inline: 1rem 1.125rem;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--white);
+  font-weight: 560;
+  transition: background var(--fast);
+}
+
+@media (max-width: 699px) {
+  .chatbot-launcher {
+    right: 1rem;
+    padding-inline: 0.8125rem;
+  }
+
+  .chatbot-launcher span {
+    display: none;
+  }
+}
+
+.chatbot-launcher:hover {
+  background: var(--green);
+}
+
+.chatbot .drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.chatbot-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chatbot-message {
+  max-width: 88%;
+  padding: 0.75rem 1rem;
+  background: var(--mist);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chatbot-message.is-user {
+  align-self: flex-end;
+  background: var(--green);
+  color: var(--white);
+}
+
+.chatbot-message.is-error {
+  color: var(--danger);
+}
+
+.chatbot-typing {
+  align-self: flex-start;
+  color: var(--ink-soft);
+}
+
+.chatbot-form {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-block: 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  background: var(--white);
+}
+
+.chatbot-form .btn {
+  padding-inline: 1rem;
+}

@@ -1,0 +1,63 @@
+.all-orders details {
+  border-top: 1px solid var(--line);
+}
+
+.all-orders summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  grid-template-areas: 'number total' 'name status' 'date date';
+  padding-block: 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.all-orders summary::-webkit-details-marker {
+  display: none;
+}
+
+.all-orders summary:hover {
+  background: var(--mist);
+}
+
+.all-orders strong {
+  font-weight: 560;
+}
+
+.all-orders summary strong {
+  grid-area: number;
+}
+
+.all-orders .order-status {
+  grid-area: status;
+}
+
+.all-orders summary .muted {
+  grid-area: date;
+}
+
+.all-orders-total {
+  grid-area: total;
+  text-align: right;
+}
+
+.all-orders details > div {
+  padding: 0.5rem 0 2rem;
+}
+
+.all-orders a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 900px) {
+  .all-orders summary {
+    grid-template-areas: 'number name status date total';
+    grid-template-columns: 9rem 1fr 11rem 11rem 8rem;
+  }
+
+  .all-orders .order-status {
+    justify-self: start;
+  }
+}

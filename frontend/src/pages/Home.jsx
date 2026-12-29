@@ -1,76 +1,111 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getProducts } from '../api/client';
-import ProductCard from '../components/ProductCard';
-import './Home.css';
+import CategoryShowcase from '../components/home/CategoryShowcase';
+import Hero from '../components/home/Hero';
+import Newsletter from '../components/home/Newsletter';
+import Spotlight from '../components/home/Spotlight';
+import Story from '../components/home/Story';
+import Testimonials from '../components/home/Testimonials';
+import ProductGrid, { ProductGridSkeleton } from '../components/product/ProductGrid';
+import ProductRail from '../components/product/ProductRail';
+import StateMessage from '../components/ui/StateMessage';
+import { useCatalogue } from '../context/contexts';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { isBuyable, newestFirst } from '../lib/products';
+
+const GRID_SIZE = 5;
+const RAIL_SIZE = 8;
 
 export default function Home() {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  usePageMeta({});
+  const { status, products, categories, bestSellers, trending, retry } = useCatalogue();
 
-  useEffect(() => {
-    getProducts()
-      .then(setProducts)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const featured = products.slice(0, 8);
-
-  return (
-    <div className="home">
-      <section className="hero">
-        <div className="container hero-inner">
-          <span className="hero-badge">✨ AI-Powered Product Descriptions</span>
-          <h1 className="hero-title">Discover Products You'll Love</h1>
-          <p className="hero-subtitle">
-            Browse curated collections, add to your cart, and enjoy a seamless shopping experience — all in one place.
-          </p>
-          <Link to="/products" className="btn btn-primary hero-cta">
-            Explore Products →
-          </Link>
-          <div className="hero-stats">
-            <div className="hero-stat">
-              <span className="hero-stat-value">{products.length || '—'}</span>
-              <span className="hero-stat-label">Products</span>
-            </div>
-            <div className="hero-stat">
-              <span className="hero-stat-value">AI</span>
-              <span className="hero-stat-label">Descriptions</span>
-            </div>
-            <div className="hero-stat">
-              <span className="hero-stat-value">24/7</span>
-              <span className="hero-stat-label">Chat Support</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section featured">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <h2 className="section-title">Featured Products</h2>
-              <p className="section-subtitle">Hand-picked for you</p>
-            </div>
-            {!loading && !error && products.length > 8 && (
-              <Link to="/products" className="btn btn-secondary">
-                View all →
-              </Link>
-            )}
-          </div>
-          {loading && <p className="loading">Loading products…</p>}
-          {error && <p className="error">Error: {error}</p>}
-          {!loading && !error && (
-            <div className="product-grid">
-              {featured.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
+  if (status !== 'ready') {
+    return (
+      <>
+        <Hero />
+        <div className="container section">
+          {status === 'loading' ? (
+            <ProductGridSkeleton count={4} />
+          ) : (
+            <StateMessage
+              isError
+              title="The shelves did not load"
+              action={
+                <button type="button" className="btn btn-primary" onClick={retry}>
+                  Try again
+                </button>
+              }
+            >
+              We could not reach the shop just now. Check your connection and try again.
+            </StateMessage>
           )}
         </div>
-      </section>
-    </div>
+      </>
+    );
+  }
+
+  const newest = newestFirst(products);
+  const inStock = newest.filter(isBuyable);
+  const withPhoto = inStock.filter((p) => p.imageName);
+  const heroProduct = withPhoto[0] ?? inStock[0];
+  // The priciest piece that has a photo, unless the hero already shows it
+  const spotlight = withPhoto.filter((p) => p !== heroProduct).sort((a, b) => b.price - a.price)[0];
+  const popularNow = trending.filter(isBuyable).slice(0, GRID_SIZE);
+
+  return (
+    <>
+      <Hero product={heroProduct} />
+
+      {products.length === 0 && (
+        <div className="container section">
+          <StateMessage title="The shop opens soon">There is nothing on the shelves yet. Please come back later.</StateMessage>
+        </div>
+      )}
+
+      {categories.length > 1 && <CategoryShowcase categories={categories} />}
+
+      {bestSellers.length > 0 && (
+        <section className="container section" aria-labelledby="best-sellers">
+          <div className="section-head">
+            <h2 id="best-sellers" className="section-title">
+              Best sellers
+            </h2>
+          </div>
+          <ProductRail products={bestSellers.slice(0, RAIL_SIZE)} ranked label="Best sellers" />
+        </section>
+      )}
+
+      {spotlight && <Spotlight product={spotlight} />}
+
+      {/* A handful of recent sales is too few to call a trend */}
+      {popularNow.length === GRID_SIZE && (
+        <section className="container section" aria-labelledby="trending">
+          <div className="section-head">
+            <h2 id="trending" className="section-title">
+              Trending this month
+            </h2>
+          </div>
+          <ProductGrid products={popularNow} lead />
+        </section>
+      )}
+
+      {products.length > 0 && (
+        <section className="container section" aria-labelledby="new-in">
+          <div className="section-head">
+            <h2 id="new-in" className="section-title">
+              New in
+            </h2>
+            <Link to="/products?sort=newest" className="text-link">
+              See all {products.length}
+            </Link>
+          </div>
+          <ProductGrid products={newest.slice(0, 4)} />
+        </section>
+      )}
+
+      <Story />
+      <Testimonials products={products} />
+      <Newsletter />
+    </>
   );
 }

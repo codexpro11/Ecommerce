@@ -1,0 +1,27 @@
+.state-message {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  background: var(--mist);
+}
+
+.state-message svg {
+  height: 3rem;
+  fill: var(--paper-marigold);
+}
+
+.state-message h1,
+.state-message h2 {
+  font-size: var(--title-md);
+  font-stretch: 110%;
+}
+
+.state-message p {
+  max-width: 34rem;
+  color: var(--ink-soft);
+}
+
+.state-message .btn {
+  margin-top: 0.5rem;
+}

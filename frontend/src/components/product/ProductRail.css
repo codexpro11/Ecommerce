@@ -1,0 +1,27 @@
+.product-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(14rem, 24vw, 22rem);
+  gap: var(--gap);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 0.25rem var(--gutter) 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.product-rail > li {
+  scroll-snap-align: start;
+}
+
+.product-rail-rank {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  font-weight: 640;
+  font-stretch: 122%;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
