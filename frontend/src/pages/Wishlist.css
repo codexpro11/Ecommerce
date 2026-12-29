@@ -1,0 +1,4 @@
+.wishlist-page {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}

@@ -1,0 +1,13 @@
+.cart-drawer .state-message {
+  align-content: center;
+  height: 100%;
+  padding: 2rem;
+}
+
+.cart-drawer-total {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  font-size: var(--text-lg);
+  font-weight: 560;
+}

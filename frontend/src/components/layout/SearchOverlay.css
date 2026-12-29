@@ -1,0 +1,87 @@
+.search .drawer-head,
+.search .drawer-body {
+  padding-inline: 0;
+}
+
+.search .drawer-head {
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter) calc(var(--gutter) - 0.75rem);
+}
+
+.search .drawer-body {
+  padding-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.75rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--title-md);
+  font-weight: 560;
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+}
+
+.search-form input::placeholder {
+  color: #9aa7a0;
+}
+
+/* The browser's own clear button does not fit the size of this field */
+.search-form input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+}
+
+.search-categories a {
+  display: block;
+  padding-block: 0.5rem;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.search-categories a:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.search-suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem var(--gap);
+}
+
+.search-suggestions a {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 560;
+}
+
+.search-suggestions a > span,
+.search-suggestions .muted {
+  display: block;
+}
+
+.search-suggestions .muted {
+  font-weight: 400;
+}

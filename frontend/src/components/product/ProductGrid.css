@@ -1,0 +1,52 @@
+.product-grid--lead > :first-child {
+  grid-column: span 2;
+}
+
+.product-grid--lead > :first-child .product-image {
+  aspect-ratio: 1;
+}
+
+@media (min-width: 700px) {
+  .product-grid--lead > :first-child {
+    grid-row: span 2;
+  }
+
+  /* The lead photo ends level with the second row's captions */
+  .product-grid--lead > :first-child .product-card,
+  .product-grid--lead > :first-child .product-card-frame {
+    height: 100%;
+  }
+
+  .product-grid--lead > :first-child .product-card {
+    align-content: stretch;
+    grid-template-rows: 1fr auto;
+  }
+
+  .product-grid--lead > :first-child .product-image {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+
+.product-skeleton {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.product-skeleton > * {
+  background: linear-gradient(100deg, var(--mist) 35%, #f8faf8 50%, var(--mist) 65%) 0 0 / 250% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.product-skeleton div {
+  aspect-ratio: 4 / 5;
+}
+
+.product-skeleton span {
+  width: 70%;
+  height: 1rem;
+}
+
+.product-skeleton span:last-child {
+  width: 35%;
+}

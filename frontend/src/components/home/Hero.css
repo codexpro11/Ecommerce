@@ -1,0 +1,142 @@
+.hero {
+  position: relative;
+  display: flex;
+  min-height: calc(100svh - var(--header-height) - 2.5rem);
+  overflow: hidden;
+  background: #7f8a86;
+  color: var(--white);
+}
+
+.hero-picture,
+.hero-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-picture img {
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+.hero-content {
+  position: relative;
+  padding-block: clamp(2.5rem, 7vh, 6rem);
+}
+
+.hero h1 {
+  font-size: clamp(3.1rem, 14.2vw, 8rem);
+  font-weight: 600;
+  font-stretch: 114%;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.hero-text {
+  max-width: 24rem;
+  margin-top: 1.25rem;
+  font-size: var(--text-md);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.hero-actions .btn {
+  padding-inline: 1.125rem;
+}
+
+.hero-secondary {
+  background: var(--white);
+  color: var(--ink);
+}
+
+.hero-product {
+  display: none;
+}
+
+/* Wide screens get the wide photo, with the text beside the set instead of above it */
+@media (min-aspect-ratio: 11/10) {
+  .hero {
+    min-height: min(calc(100svh - var(--header-height) - 2.5rem), 56rem);
+  }
+
+  .hero-picture img {
+    object-position: 72% 60%;
+  }
+
+  .hero-content {
+    align-self: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(3.5rem, 6.7vw, 7.5rem);
+  }
+
+  .hero-text {
+    max-width: 21rem;
+    margin-top: 2rem;
+    font-size: 1.1875rem;
+  }
+
+  /* Stacked, so both buttons stay on the shaded part of the wall */
+  .hero-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 2.25rem;
+  }
+
+  .hero-actions .btn {
+    min-width: 13rem;
+  }
+
+  .hero-secondary:not(:hover) {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--white);
+    color: var(--white);
+  }
+}
+
+@media (min-width: 1100px) and (min-aspect-ratio: 11/10) {
+  .hero-product {
+    position: absolute;
+    right: var(--gutter);
+    bottom: calc(1.25rem + 3rem + 0.75rem); /* Above the assistant's button */
+    display: block;
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  .hero-product a {
+    display: grid;
+    grid-template-columns: 5.5rem auto;
+    align-items: center;
+    gap: 1.125rem;
+    max-width: 21rem;
+    padding: 0.625rem 1.5rem 0.625rem 0.625rem;
+    line-height: 1.35;
+  }
+
+  .hero-product strong,
+  .hero-product-label {
+    display: block;
+  }
+
+  .hero-product strong {
+    font-weight: 560;
+  }
+
+  .hero-product-label {
+    font-size: var(--text-sm);
+    color: var(--ink-soft);
+  }
+
+  .hero-product a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}

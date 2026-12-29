@@ -1,0 +1,119 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--white);
+  transition: translate 0.4s var(--ease);
+}
+
+.header.is-hidden:not(:focus-within) {
+  translate: 0 -100%;
+}
+
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--header-height);
+}
+
+.header-menu {
+  margin-left: -0.75rem;
+}
+
+.header-nav,
+.header-desktop.icon-btn {
+  display: none;
+}
+
+.header-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-right: -0.75rem;
+}
+
+.header-bag {
+  position: relative;
+}
+
+.header-count {
+  position: absolute;
+  top: 0.125rem;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.3125rem;
+  border-radius: 1rem;
+  background: var(--marigold);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .header-inner {
+    grid-template-columns: auto 1fr auto;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+
+  .header-menu.icon-btn {
+    display: none;
+  }
+
+  .header-desktop.icon-btn {
+    display: inline-grid;
+  }
+
+  .header-nav {
+    display: flex;
+    gap: clamp(1.25rem, 2.4vw, 2.25rem);
+    overflow: hidden;
+  }
+
+  .header-nav a {
+    padding-block: 0.625rem;
+    font-weight: 500;
+    white-space: nowrap;
+    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.5rem) / 0 1.5px no-repeat;
+    transition: background-size 0.4s var(--ease);
+  }
+
+  .header-nav a:hover {
+    background-size: 100% 1.5px;
+  }
+}
+
+.mobile-nav {
+  display: grid;
+}
+
+.mobile-nav > a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 0.625rem;
+  font-size: 1.875rem;
+  font-weight: 560;
+  font-stretch: 110%;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.mobile-nav > a span {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.mobile-nav-more {
+  display: grid;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.mobile-nav-more a {
+  padding-block: 0.625rem;
+}

@@ -1,0 +1,87 @@
+.drawer {
+  width: min(28rem, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--white);
+  color: var(--ink);
+  transform: translateX(var(--from));
+  transition: transform 0.45s var(--ease), overlay 0.45s allow-discrete, display 0.45s allow-discrete;
+}
+
+.drawer--right {
+  --from: 100%;
+  margin-left: auto;
+}
+
+.drawer--left {
+  --from: -100%;
+}
+
+.drawer--top {
+  width: 100%;
+  height: fit-content;
+  max-height: 100dvh;
+  transform: translateY(-100%);
+}
+
+.drawer[open] {
+  transform: none;
+}
+
+.drawer::backdrop {
+  background: rgb(7 42 31 / 0);
+  transition: background 0.45s, overlay 0.45s allow-discrete, display 0.45s allow-discrete;
+}
+
+.drawer[open]::backdrop {
+  background: rgb(7 42 31 / 0.45);
+}
+
+@starting-style {
+  .drawer[open] {
+    transform: translateX(var(--from));
+  }
+
+  .drawer--top[open] {
+    transform: translateY(-100%);
+  }
+
+  .drawer[open]::backdrop {
+    background: rgb(7 42 31 / 0);
+  }
+}
+
+.drawer-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--header-height);
+  padding: 0.5rem 0.75rem 0.5rem 1.5rem;
+}
+
+.drawer-head h2 {
+  font-size: var(--text-lg);
+}
+
+.drawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.drawer-foot {
+  padding: 1.25rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}

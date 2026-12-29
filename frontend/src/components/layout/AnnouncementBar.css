@@ -1,0 +1,35 @@
+.announcement {
+  background: var(--green);
+  color: var(--white);
+  font-size: var(--text-sm);
+}
+
+.announcement-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+}
+
+.announcement strong {
+  font-weight: 560;
+}
+
+.announcement a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.announcement-track {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .announcement-inner {
+    justify-content: space-between;
+  }
+
+  .announcement-track {
+    display: block;
+  }
+}

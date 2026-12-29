@@ -1,0 +1,28 @@
+.order-items {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.order-items th,
+.order-items td {
+  padding: 0.875rem 0.75rem 0.875rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.order-items :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.order-items thead th {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.order-items tfoot :is(th, td) {
+  border: 0;
+  font-size: var(--text-lg);
+  font-weight: 560;
+}

@@ -1,0 +1,15 @@
+.logo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-stretch: 118%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.logo svg {
+  height: 0.95em;
+  fill: var(--marigold);
+}

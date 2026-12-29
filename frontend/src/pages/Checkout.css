@@ -1,0 +1,75 @@
+.checkout-form,
+.checkout-form section {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.checkout-form {
+  gap: 3rem;
+}
+
+.checkout-form h2 {
+  font-size: var(--title-sm);
+}
+
+.checkout-form p {
+  max-width: 36rem;
+}
+
+.checkout-form a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.checkout-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--tap);
+}
+
+.checkout-remember input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--green);
+}
+
+.checkout-notice {
+  padding: 0.875rem 1rem;
+  background: var(--paper-marigold);
+}
+
+.checkout-pay {
+  min-height: 3.75rem;
+  font-size: var(--text-md);
+}
+
+.checkout-summary ul {
+  display: grid;
+  gap: 1rem;
+}
+
+.checkout-summary li {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  line-height: 1.35;
+}
+
+.checkout-summary .muted {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.checkout-summary .text-link {
+  justify-self: start;
+}
+
+/* On phones the summary comes first, so the total is clear before the form */
+@media (max-width: 899px) {
+  .checkout-summary {
+    order: -1;
+  }
+}
