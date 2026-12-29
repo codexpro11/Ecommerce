@@ -1,31 +1,36 @@
-# ProductSite Frontend
+# Storefront
 
-React + Vite frontend for the ProductSite e-commerce backend.
+React and Vite frontend for the shop. The API lives in `../productSite`.
 
-## Setup
+```sh
+npm install
+npm run dev     # http://localhost:5173, sends /api to http://localhost:8080
+npm run build
+npm run lint
+```
 
-1. Install dependencies:
-   ```bash
-   cd frontend
-   npm install
-   ```
+Set `VITE_API_BASE` if the API is not served under `/api` on the same address.
 
-2. Ensure the Spring Boot backend is running on **http://localhost:8080**.
+## Where things are
 
-3. Start the dev server:
-   ```bash
-   npm run dev
-   ```
+| Path | What it holds |
+|---|---|
+| `src/config/brand.js` | Shop name, tagline and social links |
+| `src/index.css` | Colours, type, spacing, buttons and form fields |
+| `src/api` | Every request to the server, and the Razorpay payment flow |
+| `src/context` | Catalogue, bag, wishlist and assistant, shared by all pages |
+| `src/components` | Building blocks, grouped by where they are used |
+| `src/pages` | One file per route (see `src/App.jsx`) |
 
-4. Open **http://localhost:5173** in your browser.
+## Good to know
 
-## Features
-
-- **Home** – Hero and featured products
-- **Products** – Grid with search and wishlist toggle
-- **Product detail** – Single product, add to cart, wishlist
-- **Cart** – Update quantity, remove items, proceed to checkout
-- **Checkout** – Name, email, place order (calls backend `/api/orders/placed`)
-- **Wishlist** – Toggle items via `/api/wishlist/toggle`
-
-All API calls target `http://localhost:8080/api`. CORS is configured on the backend for `http://localhost:5173`.
+- **Photos:** a product photo with a plain white background is cut out and placed on its category's
+  coloured paper (`src/lib/cutout.js`). Any other photo fills the frame.
+- **Ready for later:** the shop shows these as soon as the API sends them on a product:
+  `originalPrice` (discount), `rating` and `reviewCount` (stars), and `reviews`, a list of
+  `{ id, author, rating, text, date }`.
+- **Accounts:** the server has none. `/account` and `/orders` keep the shopper's details and order
+  numbers in their own browser, and load each order with its number and email.
+- **Shop management:** `/manage`, `/manage/orders`, `/add-product` and `/update-product/:id` have no
+  login, because the API behind them has none.
+- The hero and backdrop images in `src/assets` were rendered for this shop.

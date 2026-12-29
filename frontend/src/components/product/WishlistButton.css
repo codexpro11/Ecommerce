@@ -1,0 +1,29 @@
+.wishlist-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  color: var(--ink);
+}
+
+.wishlist-btn svg {
+  transition: scale 0.35s var(--ease);
+}
+
+.wishlist-btn:hover svg {
+  scale: 1.12;
+}
+
+.wishlist-btn.is-saved {
+  color: var(--green);
+}
+
+.wishlist-btn.is-saved svg {
+  animation: heart-pop 0.45s var(--ease);
+}
+
+@keyframes heart-pop {
+  40% {
+    scale: 1.35;
+  }
+}

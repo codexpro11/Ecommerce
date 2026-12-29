@@ -110,7 +110,7 @@ public class productcontroller {
         return new ResponseEntity<>(savedProducts, HttpStatus.OK);
     }
 
-    @GetMapping("/product/generate-description")
+    @PostMapping("/product/generate-description")
     public ResponseEntity<String> generateDescription(@RequestParam String productName, @RequestParam String category) {
         try {
             String AIDesc = productService.Description(productName, category);
@@ -120,12 +120,12 @@ public class productcontroller {
         }
     }
 
-    @GetMapping("/product/generate-image")
+    @PostMapping("/product/generate-image")
     public ResponseEntity<?> generateImage(@RequestParam String productName, @RequestParam String description,
             @RequestParam String category) {
         try {
             byte[] aiImage = productService.generateImage(productName, category, description);
-            return new ResponseEntity<>(aiImage, HttpStatus.OK);
+            return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(aiImage);
         } catch (Exception e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }

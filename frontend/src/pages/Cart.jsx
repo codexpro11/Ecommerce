@@ -1,83 +1,77 @@
 import { Link } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import { getProductImageUrl } from '../api/client';
+import CartLine from '../components/CartLine';
+import ProductGrid from '../components/product/ProductGrid';
+import StateMessage from '../components/ui/StateMessage';
+import { useCatalogue } from '../context/contexts';
+import { useCartLines } from '../hooks/useCartLines';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { formatPrice, plural } from '../lib/format';
+import { isBuyable, newestFirst } from '../lib/products';
 import './Cart.css';
 
 export default function Cart() {
-  const { cart, dispatch } = useCart();
-  const total = cart.reduce((sum, i) => sum + (i.price || 0) * (i.quantity || 0), 0);
+  usePageMeta({ title: 'Your bag', index: false });
+  const { products, bestSellers } = useCatalogue();
+  const { lines, total, count, ready } = useCartLines();
 
-  if (cart.length === 0) {
-    return (
-      <div className="container cart-page">
-        <h1 className="page-title">Cart</h1>
-        <p className="empty-cart">Your cart is empty.</p>
-        <Link to="/products" className="btn btn-primary">Shop products</Link>
-      </div>
-    );
-  }
+  const inBag = new Set(lines.map((line) => line.productId));
+  const suggestions = [...new Set([...bestSellers, ...newestFirst(products)])]
+    .filter((p) => isBuyable(p) && !inBag.has(p.id))
+    .slice(0, 4);
 
   return (
-    <div className="container cart-page">
-      <h1 className="page-title">Cart</h1>
-      <div className="cart-list">
-        {cart.map((item) => (
-          <div key={item.productId} className="cart-item card">
-            <div className="cart-item-image">
-              <img src={getProductImageUrl(item.productId)} alt={item.productName} />
-            </div>
-            <div className="cart-item-details">
-              <Link to={`/product/${item.productId}`} className="cart-item-name">
-                {item.productName}
+    <div className="container page">
+      <h1 className="page-title">Your bag</h1>
+      {count === 0 ? (
+        <div className="cart-empty">
+          <StateMessage
+            title="Nothing in here yet"
+            action={
+              <Link to="/products" className="btn btn-primary">
+                Shop everything
               </Link>
-              <p className="cart-item-price">₹{(item.price * item.quantity).toLocaleString()}</p>
-              <div className="cart-item-qty">
-                <button
-                  type="button"
-                  className="btn btn-ghost qty-btn"
-                  onClick={() =>
-                    dispatch({
-                      type: 'SET_QUANTITY',
-                      productId: item.productId,
-                      quantity: Math.max(0, (item.quantity || 1) - 1),
-                    })
-                  }
-                >
-                  −
-                </button>
-                <span>{item.quantity}</span>
-                <button
-                  type="button"
-                  className="btn btn-ghost qty-btn"
-                  onClick={() =>
-                    dispatch({
-                      type: 'SET_QUANTITY',
-                      productId: item.productId,
-                      quantity: (item.quantity || 1) + 1,
-                    })
-                  }
-                >
-                  +
-                </button>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn btn-ghost remove-btn"
-              onClick={() => dispatch({ type: 'REMOVE', productId: item.productId })}
-            >
-              Remove
-            </button>
+            }
+          >
+            What you add stays here, even if you close this page.
+          </StateMessage>
+        </div>
+      ) : (
+        <div className="cart-layout">
+          <ul className="cart-lines">
+            {lines.map((line) => (
+              <CartLine key={line.productId} line={line} />
+            ))}
+          </ul>
+          <aside className="summary" aria-label="Summary">
+            <p>
+              {plural(count, 'item')} <span>{formatPrice(total)}</span>
+            </p>
+            <p className="summary-total">
+              Total <span>{formatPrice(total)}</span>
+            </p>
+            {ready ? (
+              <Link to="/checkout" className="btn btn-primary btn-block">
+                Check out
+              </Link>
+            ) : (
+              <button type="button" className="btn btn-primary btn-block" disabled>
+                Check out
+              </button>
+            )}
+            {!ready && <p className="field-hint">Fix the lines marked in red to check out.</p>}
+          </aside>
+        </div>
+      )}
+      {suggestions.length > 0 && (
+        <section className="section" aria-labelledby="cart-more">
+          <div className="section-head">
+            <h2 id="cart-more" className="section-title">
+              While you are here
+            </h2>
           </div>
-        ))}
-      </div>
-      <div className="cart-summary card">
-        <h2>Summary</h2>
-        <p className="cart-total">Total: ₹{total.toLocaleString()}</p>
-        <Link to="/checkout" className="btn btn-primary btn-block">
-          Proceed to checkout
-        </Link>
-      </div>
+          <ProductGrid products={suggestions} />
+        </section>
+      )}
     </div>
   );
 }

@@ -1,95 +1,158 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import { placeOrder } from '../api/client';
+import { Link, Navigate } from 'react-router-dom';
+import { payForOrder } from '../api/payments';
+import ProductImage from '../components/product/ProductImage';
+import StateMessage from '../components/ui/StateMessage';
+import { useCart, useCatalogue } from '../context/contexts';
+import { useCartLines } from '../hooks/useCartLines';
+import { rememberOrder } from '../hooks/useMyOrders';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { useProfile } from '../hooks/useProfile';
+import { formatPrice } from '../lib/format';
+import './Cart.css';
 import './Checkout.css';
 
 export default function Checkout() {
-  const { cart, dispatch } = useCart();
-  const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  usePageMeta({ title: 'Checkout', index: false });
+  const { dispatch } = useCart();
+  const { reload } = useCatalogue();
+  const { lines, total, ready } = useCartLines();
+  const { profile, save } = useProfile();
+  const [name, setName] = useState(profile.name);
+  const [email, setEmail] = useState(profile.email);
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [paid, setPaid] = useState(null);
 
-  const total = cart.reduce((sum, i) => sum + (i.price || 0) * (i.quantity || 0), 0);
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (cart.length === 0) return;
+    if (!ready || submitting) return;
     setSubmitting(true);
-    setError(null);
-    const orderRequest = {
-      customerName: name.trim(),
-      email: email.trim(),
-      items: cart.map((i) => ({
-        productId: i.productId,
-        quality: i.quantity,
-      })),
-    };
-    placeOrder(orderRequest)
-      .then(() => {
-        dispatch({ type: 'CLEAR' });
-        navigate('/');
-      })
-      .catch((e) => {
-        setError(e.message);
-        setSubmitting(false);
+    setNotice(null);
+    const customer = { name: name.trim(), email: email.trim() };
+    try {
+      const order = await payForOrder({
+        customerName: customer.name,
+        email: customer.email,
+        items: lines.map(({ productId, quantity }) => ({ productId, quantity })),
       });
+      rememberOrder(order.orderId, customer.email);
+      if (remember) save(customer);
+      setPaid({ ...order, email: customer.email });
+      dispatch({ type: 'CLEAR' });
+      reload(); // The order changed the stock
+    } catch (error) {
+      setNotice({ message: error.message, isError: !error.dismissed });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (cart.length === 0 && !submitting) {
+  if (paid) {
+    return <Navigate to={`/orders/${paid.orderId}`} state={{ email: paid.email, result: paid.status }} replace />;
+  }
+
+  if (lines.length === 0) {
     return (
-      <div className="container checkout-page">
-        <h1 className="page-title">Checkout</h1>
-        <p className="empty-cart">Your cart is empty.</p>
-        <Link to="/products" className="btn btn-primary">Shop products</Link>
+      <div className="container page">
+        <StateMessage
+          as="h1"
+          title="Nothing to check out yet"
+          action={
+            <Link to="/products" className="btn btn-primary">
+              Shop everything
+            </Link>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="container checkout-page">
+    <div className="container page">
       <h1 className="page-title">Checkout</h1>
-      <form className="checkout-form card" onSubmit={handleSubmit}>
-        <div className="form-group">
-          <label htmlFor="name">Name</label>
-          <input
-            id="name"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-          />
-        </div>
-        <div className="form-group">
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="your@email.com"
-          />
-        </div>
-        <div className="order-summary">
-          <h3>Order summary</h3>
+      <div className="cart-layout">
+        <form id="checkout" className="checkout-form" onSubmit={handleSubmit}>
+          <section aria-labelledby="checkout-details">
+            <h2 id="checkout-details">Your details</h2>
+            <div className="field">
+              <label htmlFor="name">Name</label>
+              <input
+                id="name"
+                className="input"
+                type="text"
+                required
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                className="input"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-describedby="email-hint"
+              />
+              <p id="email-hint" className="field-hint">
+                You will need this email to track the order.
+              </p>
+            </div>
+            <label className="checkout-remember">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              Remember me on this device
+            </label>
+          </section>
+
+          <section aria-labelledby="checkout-payment">
+            <h2 id="checkout-payment">Payment</h2>
+            <p>
+              Pay by UPI, card, or netbanking in Razorpay’s secure window. It opens when you press the button, and we
+              never see your card number.
+            </p>
+            {notice && (
+              <p className={notice.isError ? 'form-error' : 'checkout-notice'} role="alert">
+                {notice.message}
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary btn-block checkout-pay" disabled={submitting || !ready}>
+              {submitting ? 'Waiting for payment…' : `Pay ${formatPrice(total)}`}
+            </button>
+            {!ready && (
+              <p className="field-hint">
+                Something in your bag has changed. <Link to="/cart">Review your bag</Link> to continue.
+              </p>
+            )}
+          </section>
+        </form>
+
+        <aside className="summary checkout-summary" aria-label="Order summary">
           <ul>
-            {cart.map((i) => (
-              <li key={i.productId}>
-                {i.productName} × {i.quantity} — ₹{(i.price * i.quantity).toLocaleString()}
+            {lines.map((line) => (
+              <li key={line.productId}>
+                <ProductImage product={line.product ?? { id: line.productId, productName: line.productName }} />
+                <span>
+                  {line.productName}
+                  <span className="muted">Quantity {line.quantity}</span>
+                </span>
+                <span>{formatPrice(line.price * line.quantity)}</span>
               </li>
             ))}
           </ul>
-          <p className="order-total">Total: ₹{total.toLocaleString()}</p>
-        </div>
-        {error && <p className="form-error">{error}</p>}
-        <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? 'Placing order…' : 'Place order'}
-        </button>
-      </form>
+          <p className="summary-total">
+            Total <span>{formatPrice(total)}</span>
+          </p>
+          <Link to="/cart" className="text-link">
+            Edit bag
+          </Link>
+        </aside>
+      </div>
     </div>
   );
 }

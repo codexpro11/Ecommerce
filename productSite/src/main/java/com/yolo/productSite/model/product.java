@@ -50,6 +50,7 @@ public class product {
     public String getCategory() { return category; }
     public Date getReleaseDate() { return releaseDate; }
     public boolean isProductAvailable() { return productAvailable; }
+    public String getImageName() { return imageName; }
     public void setImageName(String imageName) { this.imageName = imageName; }
     public void setImageType(String imageType) { this.imageType = imageType; }
     public void setImageData(byte[] imageData) { this.imageData = imageData; }

@@ -2,28 +2,40 @@ package com.yolo.productSite.service;
 
 import com.yolo.productSite.Productrepo.OrderRepo;
 import com.yolo.productSite.Productrepo.Productrepo;
+import com.yolo.productSite.kafka.OrderOutbox;
+import com.yolo.productSite.kafka.OrderOutboxRepository;
 import com.yolo.productSite.model.Order;
 import com.yolo.productSite.model.OrderItem;
+import com.yolo.productSite.model.OrderStatus;
 import com.yolo.productSite.model.dto.OrderItemRequest;
 import com.yolo.productSite.model.dto.OrderItemResponse;
 import com.yolo.productSite.model.dto.OrderRequest;
 import com.yolo.productSite.model.dto.OrderResponse;
 import com.yolo.productSite.model.product;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.VectorStore;
+import jakarta.persistence.EntityManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 @Service
 public class OrderService {
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+    private static final long MIN_AMOUNT_IN_PAISE = 100; // Razorpay's minimum
+
     @Autowired
     private Productrepo pr;
 
@@ -31,142 +43,176 @@ public class OrderService {
     private OrderRepo or;
 
     @Autowired
-    private VectorStore vectorStore;
+    private OrderOutboxRepository outbox;
 
-    public OrderResponse placeOrder(OrderRequest request) {
+    @Autowired
+    private EntityManager em;
+
+    /**
+     * Reserve stock and save the order as awaiting payment. The amount comes from the
+     * product prices in the database, never from the browser.
+     */
+    @Transactional
+    public Order createUnpaidOrder(OrderRequest request, Instant paymentExpiresAt) {
+        validateItems(request);
+
         Order order = new Order();
         String orderId = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         order.setOrderid(orderId);
         order.setCustomerName(request.customerName());
         order.setEmail(request.email());
-        order.setStatus("placed");
+        order.setStatus(OrderStatus.AWAITING_PAYMENT);
         order.setOrderDate(LocalDate.now());
+        order.setPaymentExpiresAt(paymentExpiresAt);
 
-        List<OrderItem> orderItems = new ArrayList<>();
-        for (OrderItemRequest itemRequest : request.items()) {
-            product p = pr.findById(itemRequest.productId())
-                    .orElseThrow(() -> new RuntimeException("Product not found"));
+        // Lock products in a fixed order so that two overlapping orders cannot deadlock
+        List<OrderItemRequest> itemRequests = request.items().stream()
+                .sorted(Comparator.comparingInt(OrderItemRequest::productId))
+                .toList();
+        BigDecimal total = BigDecimal.ZERO;
+        for (OrderItemRequest itemRequest : itemRequests) {
+            product p = pr.findByIdForUpdate(itemRequest.productId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
-            if (p.getStockQuantity() < itemRequest.quantity()) {
-                throw new RuntimeException("Insufficient stock for " + p.getProductName());
+            if (p.getStockQuantity() == null || p.getStockQuantity() < itemRequest.quantity()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Insufficient stock for " + p.getProductName());
             }
-
-            // Update stock
             p.setStockQuantity(p.getStockQuantity() - itemRequest.quantity());
-            pr.save(p);
 
-            // Update product in vector store with new stock quantity
-            updateProductInVectorStore(p);
-
-            OrderItem oi = OrderItem.builder()
+            BigDecimal itemTotal = BigDecimal.valueOf(p.getPrice()).multiply(BigDecimal.valueOf(itemRequest.quantity()));
+            total = total.add(itemTotal);
+            order.addOrderItem(OrderItem.builder()
                     .p(p)
                     .Quantity(itemRequest.quantity())
-                    .TotalPrice(BigDecimal.valueOf(p.getPrice()).multiply(BigDecimal.valueOf(itemRequest.quantity())))
-                    .order(order)
-                    .build();
-            orderItems.add(oi);
+                    .TotalPrice(itemTotal)
+                    .build());
         }
-
-        order.setOrderitems(orderItems);
-        Order savedOrder = or.save(order);
-
-        // Add order to vector store for chatbot queries
-        addOrderToVectorStore(savedOrder);
-
-        // Build response
-        List<OrderItemResponse> itemResponses = new ArrayList<>();
-        for (OrderItem item : order.getOrderitems()) {
-            OrderItemResponse orderItemResponse = new OrderItemResponse(
-                    item.getP().getProductName(),
-                    item.getQuantity(),
-                    item.getTotalPrice()
-            );
-            itemResponses.add(orderItemResponse);
+        long amountInPaise = total.movePointRight(2).longValueExact();
+        if (amountInPaise < MIN_AMOUNT_IN_PAISE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order total must be at least ₹1");
         }
+        order.setAmountInPaise(amountInPaise);
+        return or.save(order);
+    }
 
-        OrderResponse orderResponse = new OrderResponse(
-                savedOrder.getOrderid(),
-                savedOrder.getCustomerName(),
-                savedOrder.getEmail(),
-                savedOrder.getStatus(),
-                savedOrder.getOrderDate(),
-                itemResponses
-        );
-        return orderResponse;
+    @Transactional
+    public void attachGatewayOrder(String orderId, String gatewayOrderId) {
+        lockOrder(orderId).setGatewayOrderId(gatewayOrderId);
     }
 
     /**
-     * Update product information in vector store
+     * Mark the order paid. Only call this for a payment the provider has confirmed as
+     * captured. Repeated calls change nothing.
+     *
+     * @return the order's status afterwards, or null if the payment belongs to no order here
      */
-    private void updateProductInVectorStore(product p) {
-        try {
-            // Delete old product entry
-            String filter = String.format("product_id == '%s'", String.valueOf(p.getId()));
-            vectorStore.delete(filter);
+    @Transactional
+    public String recordPayment(String gatewayOrderId, String paymentId, long amountInPaise, String currency) {
+        Order order = or.findByGatewayOrderIdForUpdate(gatewayOrderId).orElse(null);
+        if (order == null) {
+            log.warn("Payment {} does not belong to any order", paymentId);
+            return null;
+        }
+        em.refresh(order); // It may have been loaded earlier in this request, before the row was locked
+        if (!"INR".equals(currency) || order.getAmountInPaise() == null || order.getAmountInPaise() != amountInPaise) {
+            log.error("Payment {} does not match the amount of order {}, not marking it paid", paymentId, order.getOrderid());
+            return order.getStatus();
+        }
 
-            // Create updated content with all product information
-            String updatedContent = String.format(
-                    "Product: %s, Brand: %s, Category: %s, Description: %s, Price: %.2f, Stock: %d, Available: %s",
-                    p.getProductName(),
-                    p.getBrand() != null ? p.getBrand() : "",
-                    p.getCategory() != null ? p.getCategory() : "",
-                    p.getDescription() != null ? p.getDescription() : "",
-                    p.getPrice(),
-                    p.getStockQuantity(),
-                    p.isProductAvailable()
-            );
+        switch (order.getStatus()) {
+            case OrderStatus.AWAITING_PAYMENT -> markPaid(order, paymentId);
+            case OrderStatus.CANCELLED -> {
+                // Paid just after the order expired: honour it if the items are still there
+                if (takeStockAgain(order)) {
+                    markPaid(order, paymentId);
+                } else {
+                    order.setGatewayPaymentId(paymentId);
+                    order.setStatus(OrderStatus.REFUND_DUE);
+                }
+            }
+            default -> { }
+        }
+        return order.getStatus();
+    }
 
-            Document updatedDoc = new Document(
-                    updatedContent,
-                    Map.of(
-                            "type", "product",
-                            "product_id", String.valueOf(p.getId()),
-                            "name", p.getProductName(),
-                            "brand", p.getBrand() != null ? p.getBrand() : "",
-                            "category", p.getCategory() != null ? p.getCategory() : "",
-                            "price", String.valueOf(p.getPrice())
-                    )
-            );
-
-            vectorStore.add(List.of(updatedDoc));
-        } catch (Exception e) {
-            System.err.println("Failed to update product in vector store: " + e.getMessage());
+    /** Cancel an order that was not paid and return its stock. Does nothing once it is settled. */
+    @Transactional
+    public void cancelUnpaid(String orderId) {
+        Order order = lockOrder(orderId);
+        if (!OrderStatus.AWAITING_PAYMENT.equals(order.getStatus())) {
+            return;
+        }
+        order.setStatus(OrderStatus.CANCELLED);
+        for (OrderItem item : itemsInLockOrder(order)) {
+            product p = lockProduct(item);
+            p.setStockQuantity((p.getStockQuantity() == null ? 0 : p.getStockQuantity()) + item.getQuantity());
         }
     }
 
-    /**
-     * Add order to vector store for chatbot retrieval
-     */
-    private void addOrderToVectorStore(Order order) {
-        StringBuilder content = new StringBuilder();
-        content.append("Order ID: ").append(order.getOrderid()).append("\n");
-        content.append("Customer: ").append(order.getCustomerName()).append("\n");
-        content.append("Email: ").append(order.getEmail()).append("\n");
-        content.append("Order Date: ").append(order.getOrderDate()).append("\n");
-        content.append("Status: ").append(order.getStatus()).append("\n");
-        content.append("Products ordered:\n");
-
-        BigDecimal totalAmount = BigDecimal.ZERO;
-        for (OrderItem item : order.getOrderitems()) {
-            content.append("- ").append(item.getP().getProductName())
-                    .append(" (Qty: ").append(item.getQuantity())
-                    .append(", Price: $").append(item.getTotalPrice()).append(")\n");
-            totalAmount = totalAmount.add(item.getTotalPrice());
-        }
-        content.append("Total Amount: $").append(totalAmount);
-
-        Document document = new Document(
-                content.toString(),
-                Map.of(
-                        "type", "order",
-                        "orderId", order.getOrderid(),
-                        "customerName", order.getCustomerName(),
-                        "email", order.getEmail(),
-                        "status", order.getStatus()
-                )
-        );
-        vectorStore.add(List.of(document));
+    @Transactional(readOnly = true)
+    public Order findOrder(String orderId) {
+        return or.findByOrderid(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
+
+    @Transactional(readOnly = true)
+    public List<Order> findExpiredUnpaid(Instant now) {
+        return or.findByStatusAndPaymentExpiresAtBefore(OrderStatus.AWAITING_PAYMENT, now);
+    }
+
+    private void markPaid(Order order, String paymentId) {
+        order.setGatewayPaymentId(paymentId);
+        order.setStatus(OrderStatus.PAID);
+        // Persist indexing intent in the same transaction as the payment (see KAFKA.md)
+        outbox.save(new OrderOutbox(order.getOrderid()));
+    }
+
+    private boolean takeStockAgain(Order order) {
+        // Lock and total up first, so that nothing changes unless every item is available
+        Map<product, Integer> needed = new LinkedHashMap<>();
+        for (OrderItem item : itemsInLockOrder(order)) {
+            needed.merge(lockProduct(item), item.getQuantity(), Integer::sum);
+        }
+        boolean available = needed.entrySet().stream().allMatch(e ->
+                e.getKey().getStockQuantity() != null && e.getKey().getStockQuantity() >= e.getValue());
+        if (available) {
+            needed.forEach((p, quantity) -> p.setStockQuantity(p.getStockQuantity() - quantity));
+        }
+        return available;
+    }
+
+    private List<OrderItem> itemsInLockOrder(Order order) {
+        return order.getOrderitems().stream()
+                .sorted(Comparator.comparingInt((OrderItem item) -> item.getP().getId()))
+                .toList();
+    }
+
+    private product lockProduct(OrderItem item) {
+        product p = pr.findByIdForUpdate(item.getP().getId()).orElseThrow();
+        // The order already loaded this product, so re-read the stock now that the row is locked
+        em.refresh(p);
+        return p;
+    }
+
+    private Order lockOrder(String orderId) {
+        Order order = or.findByOrderidForUpdate(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        em.refresh(order); // It may have been loaded earlier in this request, before the row was locked
+        return order;
+    }
+
+    private void validateItems(OrderRequest request) {
+        if (request.items() == null || request.items().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order has no items");
+        }
+        for (OrderItemRequest item : request.items()) {
+            if (item == null || item.quantity() < 1) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be at least 1");
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<OrderResponse> getAllOrdersResponse() {
         // Use custom query with eager loading to prevent LazyInitializationException

@@ -4,7 +4,6 @@ import io.qdrant.client.QdrantClient;
 import io.qdrant.client.QdrantGrpcClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.embedding.EmbeddingModel;
-import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.qdrant.QdrantVectorStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -63,8 +62,10 @@ public class VectorConfig {
         return new QdrantClient(grpcClientBuilder.build());
     }
 
+    // Return the concrete type: Spring AI only skips its own store (which never creates the
+    // collection) when it can see a QdrantVectorStore bean here.
     @Bean
-    public VectorStore customvectorStore(QdrantClient qdrantClient, EmbeddingModel embeddingModel) {
+    public QdrantVectorStore customvectorStore(QdrantClient qdrantClient, EmbeddingModel embeddingModel) {
         return QdrantVectorStore
                 .builder(qdrantClient, embeddingModel)
                 .collectionName("vector_store")

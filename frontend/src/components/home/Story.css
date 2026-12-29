@@ -1,0 +1,44 @@
+.story {
+  display: grid;
+  gap: 2.5rem var(--gap);
+}
+
+.story-text {
+  display: grid;
+  align-content: center;
+  gap: 1.25rem;
+}
+
+.story-text p {
+  max-width: 34rem;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+}
+
+.story-text .section-title {
+  margin-bottom: 0.5rem;
+}
+
+.story-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+
+.story-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 900px) {
+  .story {
+    grid-template-columns: 5fr 7fr;
+    column-gap: clamp(3rem, 7vw, 8rem);
+  }
+
+  .story-photo {
+    aspect-ratio: 1;
+    margin-right: calc(var(--gutter) * -1);
+  }
+}

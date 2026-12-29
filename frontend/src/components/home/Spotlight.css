@@ -1,0 +1,69 @@
+.spotlight {
+  display: grid;
+}
+
+.spotlight-photo .product-image {
+  height: 100%;
+  aspect-ratio: 1;
+}
+
+.spotlight-text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.5rem;
+  padding: clamp(2.5rem, 6vw, 6rem) var(--gutter);
+}
+
+/* The colour sits behind the grid cell so it does not fade in with the text */
+.spotlight {
+  background: linear-gradient(var(--green), var(--green)) no-repeat 0 100% / 100% calc(100% - var(--section));
+  color: var(--white);
+}
+
+.spotlight h2 {
+  font-size: var(--title-lg);
+  font-stretch: 112%;
+}
+
+.spotlight-description {
+  display: -webkit-box;
+  max-width: 32rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: var(--text-md);
+}
+
+.spotlight-price {
+  font-size: var(--text-lg);
+}
+
+.spotlight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.spotlight :focus-visible {
+  outline-color: var(--marigold);
+}
+
+@media (min-width: 900px) {
+  .spotlight {
+    grid-template-columns: 7fr 6fr;
+  }
+
+  .spotlight-photo {
+    position: relative;
+    min-height: min(80vh, 46rem);
+  }
+
+  .spotlight-photo .product-image {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    aspect-ratio: auto;
+  }
+}

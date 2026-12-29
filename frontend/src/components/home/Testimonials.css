@@ -1,0 +1,27 @@
+.testimonials {
+  display: grid;
+  gap: 2.5rem var(--gap);
+  margin-top: 2.5rem;
+}
+
+.testimonials blockquote {
+  margin: 0 0 1rem;
+  font-size: var(--title-sm);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.testimonials p {
+  color: var(--ink-soft);
+}
+
+.testimonials a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 900px) {
+  .testimonials {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

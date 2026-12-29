@@ -1,6 +1,7 @@
 package com.yolo.productSite.service;
 
 import com.yolo.productSite.Productrepo.Productrepo;
+import com.yolo.productSite.kafka.OrderSearchIndexer;
 import com.yolo.productSite.model.product;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
@@ -51,6 +52,13 @@ public class ProductService {
             p.setImageName(image.getOriginalFilename());
             p.setImageType(image.getContentType());
             p.setImageData(image.getBytes());
+        } else if (p.getImageData() == null) {
+            // No new image was sent, so keep the one already stored for this product
+            productRepo.findById(p.getId()).ifPresent(existing -> {
+                p.setImageName(existing.getImageName());
+                p.setImageType(existing.getImageType());
+                p.setImageData(existing.getImageData());
+            });
         }
         return productRepo.save(p);
     }
@@ -87,14 +95,14 @@ public class ProductService {
         return response;
     }
 
-    public byte[] generateImage(String productName, String category, String brand) {
+    public byte[] generateImage(String productName, String category, String description) {
         String ImagePrompt = String.format("""
                 provide an image for ecommerce site considering following parameter
                 productName: %s
-                brand: %s
                 category: %s
+                description: %s
                
-                """, productName, category, brand);
+                """, productName, category, description);
         byte[] aiImage = aiImageService.generateImage(ImagePrompt);
         return aiImage;
     }
@@ -144,7 +152,7 @@ public class ProductService {
 
         // Use stable ID so repeated adds act as upserts, preventing duplicates in Qdrant
         Document document = new Document(
-                "product-" + savedProduct.getId(),
+                OrderSearchIndexer.stableId("product-" + savedProduct.getId()),
                 contentToEmbed,
                 Map.of(
                         "type", "product",
@@ -209,6 +217,7 @@ public class ProductService {
     public List<product> SyncAllProductsToVectorStore()
     {
         List<product> allProducts=productRepo.findAll();
+        if (allProducts.isEmpty()) return allProducts;
         List<Document> documents = allProducts.stream().map(p -> {
             String contentToEmbed = String.format(
                     "Product: %s, Brand: %s, Category: %s, Description: %s, Price: %.2f, Stock: %d, Available: %s",
@@ -220,7 +229,7 @@ public class ProductService {
                     p.getStockQuantity(),
                     p.isProductAvailable() ? "Yes" : "No");
             return new Document(
-                    "product-" + p.getId(),  // stable ID → upsert, no duplicates
+                    OrderSearchIndexer.stableId("product-" + p.getId()),  // stable ID → upsert, no duplicates
                     contentToEmbed,
                     Map.of(
                             "type", "product",
@@ -301,7 +310,7 @@ public class ProductService {
                     );
 
                     return new Document(
-                            "product-" + p.getId(),  // stable ID → upsert, no duplicates
+                            OrderSearchIndexer.stableId("product-" + p.getId()),  // stable ID → upsert, no duplicates
                             contentToEmbed,
                             Map.of(
                                     "type", "product",

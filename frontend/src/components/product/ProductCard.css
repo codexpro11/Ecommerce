@@ -1,0 +1,128 @@
+.product-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+.product-card-frame {
+  position: relative;
+}
+
+.product-card-save {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+}
+
+/* On a full photo, which may be dark, the heart needs its own background */
+.product-card-frame:has(.product-image > img:not(.is-cutout)) .product-card-save {
+  margin: 0.25rem;
+  border-radius: 2px;
+  background: var(--white);
+}
+
+.product-card-flag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  background: var(--white);
+  font-size: var(--text-xs);
+  font-weight: 560;
+}
+
+.product-card-flag.is-low {
+  background: var(--marigold);
+}
+
+.product-card-info {
+  display: grid;
+  gap: 0.1875rem;
+}
+
+.product-card-info h2,
+.product-card-info h3 {
+  font-size: var(--text-md);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* The whole card opens the product. The buttons sit above this link. */
+.product-card-info a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.product-card-info a:focus-visible {
+  outline: none;
+}
+
+.product-card:has(a:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 4px;
+}
+
+.product-card-brand {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+/* A plus in the corner on touch screens, opening to a full label under a pointer */
+.quick-add {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--tap);
+  padding-inline: 0.75rem;
+  background: var(--white);
+  border-radius: 2px;
+  font-size: var(--text-sm);
+  font-weight: 560;
+  transition: background var(--fast), color var(--fast);
+}
+
+.quick-add-text {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.4s var(--ease), margin 0.4s var(--ease);
+}
+
+.quick-add.is-added {
+  background: var(--green);
+  color: var(--white);
+}
+
+.quick-add:disabled {
+  cursor: default;
+}
+
+.quick-add.is-added .quick-add-text,
+.quick-add:focus-visible .quick-add-text {
+  max-width: 7rem;
+  margin-right: 0.5rem;
+}
+
+@media (hover: hover) {
+  .product-card:hover .product-image > img {
+    scale: 1.045;
+  }
+
+  .product-card:hover .quick-add-text {
+    max-width: 7rem;
+    margin-right: 0.5rem;
+  }
+
+  .quick-add:hover:not(:disabled) {
+    background: var(--green);
+    color: var(--white);
+  }
+}

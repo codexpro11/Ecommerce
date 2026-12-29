@@ -1,66 +1,48 @@
-import { useEffect, useState } from 'react';
-import { getWishlist, toggleWishlist, getProductById } from '../api/client';
-import ProductCard from '../components/ProductCard';
+import { Link } from 'react-router-dom';
+import ProductGrid, { ProductGridSkeleton } from '../components/product/ProductGrid';
+import StateMessage from '../components/ui/StateMessage';
+import { useCatalogue, useWishlist } from '../context/contexts';
+import { usePageMeta } from '../hooks/usePageMeta';
 import './Wishlist.css';
 
 export default function Wishlist() {
-  const [wishlist, setWishlist] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const loadWishlist = () => {
-    getWishlist()
-      .then(setWishlist)
-      .catch((e) => {
-        setError(e.message);
-        setWishlist([]);
-      });
-  };
-
-  useEffect(() => {
-    loadWishlist();
-  }, []);
-
-  useEffect(() => {
-    if (wishlist.length === 0) {
-      setProducts([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    Promise.all(wishlist.map((w) => getProductById(w.productId)))
-      .then(setProducts)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [wishlist]);
-
-  const handleWishlistToggle = (item) => {
-    toggleWishlist(item).then(() => loadWishlist());
-  };
-
-  const wishlistIds = new Set(wishlist.map((w) => w.productId));
+  usePageMeta({ title: 'Wishlist', index: false });
+  const catalogue = useCatalogue();
+  const { status, items } = useWishlist();
+  const products = items.map((item) => catalogue.byId.get(item.productId)).filter(Boolean);
+  const failed = status === 'error' || catalogue.status === 'error';
+  const loading = !failed && (status === 'loading' || catalogue.status === 'loading');
 
   return (
-    <div className="container wishlist-page">
+    <div className="container page wishlist-page">
       <h1 className="page-title">Wishlist</h1>
-      {loading && <p className="loading">Loading…</p>}
-      {error && <p className="error">Error: {error}</p>}
-      {!loading && !error && products.length === 0 && (
-        <p className="empty">Your wishlist is empty. Add products from the shop.</p>
+      {loading && <ProductGridSkeleton count={4} />}
+      {failed && (
+        <StateMessage
+          isError
+          title="Your wishlist did not load"
+          action={
+            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          }
+        >
+          Check your connection and try again.
+        </StateMessage>
       )}
-      {!loading && !error && products.length > 0 && (
-        <div className="product-grid">
-          {products.map((p) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              onWishlistToggle={handleWishlistToggle}
-              inWishlist={wishlistIds.has(p.id)}
-            />
-          ))}
-        </div>
+      {!loading && !failed && products.length === 0 && (
+        <StateMessage
+          title="Nothing saved yet"
+          action={
+            <Link to="/products" className="btn btn-primary">
+              Shop everything
+            </Link>
+          }
+        >
+          Tap the heart on a product to keep it here.
+        </StateMessage>
       )}
+      {!loading && !failed && products.length > 0 && <ProductGrid products={products} headingLevel="h2" />}
     </div>
   );
 }
